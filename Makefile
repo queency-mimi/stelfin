@@ -66,6 +66,11 @@ check-web: ## Typecheck, lint and build the marketing site
 test-contracts: ## The Rust contracts, including the negative-auth suite
 	$(CARGO) test --manifest-path contracts/Cargo.toml
 
+.PHONY: lint-contracts
+lint-contracts: ## Formatting and clippy warnings in the Rust contracts
+	$(CARGO) fmt --manifest-path contracts/Cargo.toml --all -- --check
+	$(CARGO) clippy --manifest-path contracts/Cargo.toml --all-targets -- -D warnings
+
 .PHONY: build-contracts
 build-contracts: ## Build the release WASM the committed hashes are taken from
 	@cd contracts && stellar contract build

@@ -142,8 +142,7 @@ fn refused<T: core::fmt::Debug, E: core::fmt::Debug>(
     result: Result<Result<T, E>, Result<Error, soroban_sdk::InvokeError>>,
 ) -> Error {
     result
-        .err()
-        .expect("was not refused")
+        .expect_err("was not refused")
         .expect("refused, but not by the contract")
 }
 
@@ -258,7 +257,7 @@ fn a_treasury_that_could_not_work_cannot_be_created() {
 
     // And the members have to be members.
     assert!(
-        creation_fails(strict(), |env| Vec::new(env)),
+        creation_fails(strict(), Vec::new),
         "created with nobody in it"
     );
     assert!(

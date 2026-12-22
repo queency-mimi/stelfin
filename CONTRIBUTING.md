@@ -51,6 +51,7 @@ their own toolchain and their own command, and CI runs all of them:
 | You changed          | You need                                  | Run                                                |
 | -------------------- | ----------------------------------------- | -------------------------------------------------- |
 | `contracts/` (Rust)  | Rust, and the `stellar` CLI to build WASM | `make test-contracts`, then `make build-contracts` |
+| `contracts/` (Rust)  | Rust with `rustfmt` and `clippy`          | `make lint-contracts`                              |
 | `marketing/` (Next)  | Node                                      | `make check-web`                                   |
 | anything on testnet  | network access                            | `make e2e` (see [running locally](docs/running-locally.md)) |
 
