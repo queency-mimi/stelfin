@@ -418,3 +418,49 @@ func TestMalformedRequestsAreRefused(t *testing.T) {
 		t.Fatalf("a well-formed request failed: %+v", got.Error)
 	}
 }
+
+func TestNotificationsReturnAcceptedWithEmptyBody(t *testing.T) {
+	f := newFixture(t)
+
+	for _, method := range []string{"notifications/initialized", "notifications/cancelled"} {
+		payload := fmt.Sprintf(`{"jsonrpc":"2.0","method":%q}`, method)
+		req, err := http.NewRequest(http.MethodPost, f.server.URL+"/mcp", strings.NewReader(payload))
+		if err != nil {
+			t.Fatalf("request: %v", err)
+		}
+		req.Header.Set("Authorization", "Bearer "+f.read)
+		resp, err := f.server.Client().Do(req)
+		if err != nil {
+			t.Fatalf("do %s: %v", method, err)
+		}
+		body, err := io.ReadAll(resp.Body)
+		_ = resp.Body.Close()
+		if err != nil {
+			t.Fatalf("read %s: %v", method, err)
+		}
+		if resp.StatusCode != http.StatusAccepted {
+			t.Errorf("%s: status = %d, want %d", method, resp.StatusCode, http.StatusAccepted)
+		}
+		if len(body) != 0 {
+			t.Errorf("%s: body = %q, want empty", method, body)
+		}
+	}
+
+	// ping with an id is still a request and echoes that id.
+	reply := f.rpc(t, f.read, "ping", nil)
+	if reply.Error != nil || string(reply.ID) != "1" {
+		t.Fatalf("ping reply = %+v", reply)
+	}
+
+	// Unauthorised notification still returns 401 before parsing.
+	req, _ := http.NewRequest(http.MethodPost, f.server.URL+"/mcp",
+		strings.NewReader(`{"jsonrpc":"2.0","method":"notifications/initialized"}`))
+	resp, err := f.server.Client().Do(req)
+	if err != nil {
+		t.Fatalf("unauth do: %v", err)
+	}
+	_ = resp.Body.Close()
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("unauth notification status = %d, want %d", resp.StatusCode, http.StatusUnauthorized)
+	}
+}

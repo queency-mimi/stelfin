@@ -110,6 +110,12 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, fail(req.ID, codeInvalidRequest, "jsonrpc must be 2.0"))
 		return
 	}
+	// A JSON-RPC message with no id member is a notification. An absent id
+	// leaves req.ID empty, whereas an explicit "id": null unmarshals to "null".
+	if len(req.ID) == 0 {
+		w.WriteHeader(http.StatusAccepted)
+		return
+	}
 
 	writeJSON(w, s.dispatch(r.Context(), token, req))
 }
@@ -145,7 +151,7 @@ func (s *Server) dispatch(
 			},
 		})
 
-	case "notifications/initialized", "ping":
+	case "ping":
 		return ok(req.ID, map[string]any{})
 
 	case "tools/list":
